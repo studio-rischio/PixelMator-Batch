@@ -27,6 +27,7 @@ struct ContentView: View {
     @State private var collections: [PresetCollection] = []
     @AppStorage("selectedPresetID") private var selectedPresetID: String = ""
     @State private var presetSearch = ""
+    @State private var presetLibraryBlocked = false
 
     // Dialogs
     @State private var pendingJob: BatchJob?
@@ -53,6 +54,7 @@ struct ContentView: View {
                 presetPane
                     .frame(minWidth: 300, idealWidth: 380)
             }
+            .frame(maxHeight: .infinity)
             Divider()
             bottomBar
         }
@@ -238,12 +240,26 @@ struct ContentView: View {
             }
             .padding(.horizontal, 14).padding(.bottom, 8)
 
-            if collections.isEmpty {
+            if collections.isEmpty && presetLibraryBlocked {
+                ContentUnavailableView {
+                    Label("Can’t read your presets", systemImage: "lock")
+                } description: {
+                    Text("macOS is blocking access to Pixelmator Pro’s preset library. Turn on Full Disk Access for Pixelmator Batch in System Settings, then quit and reopen the app.")
+                } actions: {
+                    Button("Open Privacy Settings…") {
+                        if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles") {
+                            NSWorkspace.shared.open(url)
+                        }
+                    }
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else if collections.isEmpty {
                 ContentUnavailableView {
                     Label("No presets found", systemImage: "slider.horizontal.3")
                 } description: {
                     Text("Save a color adjustments preset in Pixelmator Pro, then click refresh.")
                 }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 List(selection: $selectedPresetID) {
                     ForEach(filteredCollections) { c in
@@ -349,6 +365,7 @@ struct ContentView: View {
 
     private func reloadPresets() {
         collections = PresetLibrary.loadUserCollections()
+        presetLibraryBlocked = collections.isEmpty && PresetLibrary.userLibraryAccessDenied()
         let all = collections.flatMap(\.presets)
         if !all.contains(where: { $0.id == selectedPresetID }) {
             selectedPresetID = all.first?.id ?? ""

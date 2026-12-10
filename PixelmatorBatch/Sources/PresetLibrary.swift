@@ -56,6 +56,26 @@ enum PresetLibrary {
         load(from: userLibraryURL, builtIn: false)
     }
 
+    /// True when macOS refuses to let us read the user library. The library
+    /// lives in Pixelmator's group container, which macOS protects as another
+    /// app's data: the read fails with EPERM and the system does not prompt,
+    /// so the user has to grant Full Disk Access by hand. Without this check
+    /// a blocked library is indistinguishable from an empty one.
+    static func userLibraryAccessDenied() -> Bool {
+        do {
+            _ = try FileManager.default.contentsOfDirectory(atPath: userLibraryURL.path)
+            return false
+        } catch {
+            let e = error as NSError
+            let posix = (e.userInfo[NSUnderlyingErrorKey] as? NSError)?.code
+            let denied = e.code == NSFileReadNoPermissionError || posix == Int(EPERM) || posix == Int(EACCES)
+            if denied {
+                Log.presets.error("preset library is not readable (blocked by macOS privacy protection): \(e.localizedDescription)")
+            }
+            return denied
+        }
+    }
+
     static func load(from libraryURL: URL, builtIn: Bool) -> [PresetCollection] {
         let fm = FileManager.default
         guard fm.fileExists(atPath: libraryURL.path) else {

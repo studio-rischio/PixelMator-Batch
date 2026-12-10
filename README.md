@@ -17,6 +17,8 @@ It drives Pixelmator Pro over AppleScript (open → apply preset → export → 
 
 The app is **not sandboxed** and is not intended for the App Store. The first time a batch runs, macOS will ask for permission to let Pixelmator Batch control Pixelmator Pro.
 
+**Full Disk Access is required to list your presets.** They live in Pixelmator Pro's group container, which macOS protects as another app's data, and it denies the read without asking. Turn on Pixelmator Batch under *System Settings → Privacy & Security → Full Disk Access*, then quit and reopen the app. Until then the preset pane shows "Can't read your presets" with a button to that pane.
+
 ## Using it
 
 1. Drop a folder of photos onto the left pane, or click **Choose Folder…**. The pane shows the image count, the number of file types, and the total size. Only the top level of the folder is scanned.
