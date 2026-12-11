@@ -17,7 +17,7 @@ It drives Pixelmator Pro over AppleScript (open → apply preset → export → 
 
 The app is **not sandboxed** and is not intended for the App Store. The first time a batch runs, macOS will ask for permission to let Pixelmator Batch control Pixelmator Pro.
 
-**Full Disk Access is required to list your presets.** They live in Pixelmator Pro's group container, which macOS protects as another app's data, and it denies the read without asking. Turn on Pixelmator Batch under *System Settings → Privacy & Security → Full Disk Access*, then quit and reopen the app. Until then the preset pane shows "Can't read your presets" with a button to that pane.
+**The first launch asks you to choose the preset library.** Your presets live in Pixelmator Pro's group container, which macOS protects as another app's data and will not let the app read without your say-so. Click **Choose Preset Library…** in the preset pane, then click **Open** in the dialog, which is already pointed at the right folder. macOS remembers the choice, so this is a one-time step. Turning on Full Disk Access for Pixelmator Batch works too, but is not needed.
 
 ## Using it
 

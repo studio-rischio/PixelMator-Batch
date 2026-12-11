@@ -28,6 +28,7 @@ struct ContentView: View {
     @AppStorage("selectedPresetID") private var selectedPresetID: String = ""
     @State private var presetSearch = ""
     @State private var presetLibraryBlocked = false
+    @State private var presetGrantFailed = false
 
     // Dialogs
     @State private var pendingJob: BatchJob?
@@ -244,13 +245,18 @@ struct ContentView: View {
                 ContentUnavailableView {
                     Label("Can’t read your presets", systemImage: "lock")
                 } description: {
-                    Text("macOS is blocking access to Pixelmator Pro’s preset library. Turn on Full Disk Access for Pixelmator Batch in System Settings, then quit and reopen the app.")
+                    Text(presetGrantFailed
+                         ? "That folder couldn’t be read as a preset library. Try again and click Open without changing the folder, or turn on Full Disk Access for Pixelmator Batch instead."
+                         : "macOS protects Pixelmator Pro’s preset library. Click Choose Preset Library, then click Open to let Pixelmator Batch read it.")
                 } actions: {
-                    Button("Open Privacy Settings…") {
+                    Button("Choose Preset Library…") { choosePresetLibrary() }
+                        .buttonStyle(.borderedProminent)
+                    Button("Use Full Disk Access Instead…") {
                         if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles") {
                             NSWorkspace.shared.open(url)
                         }
                     }
+                    .buttonStyle(.link)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else if collections.isEmpty {
@@ -371,6 +377,28 @@ struct ContentView: View {
             selectedPresetID = all.first?.id ?? ""
         }
         Log.ui.info("presets reloaded: \(all.count) available, selected \"\(selectedPreset?.name ?? "none")\"")
+    }
+
+    /// Asks the user to pick Pixelmator Pro's preset library. macOS won't let
+    /// us read it by path, but a folder picked in an open panel is allowed.
+    private func choosePresetLibrary() {
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = false
+        panel.allowsMultipleSelection = false
+        panel.showsHiddenFiles = true
+        panel.treatsFilePackagesAsDirectories = true
+        panel.directoryURL = PresetLibrary.userLibraryURL
+        panel.prompt = "Open"
+        panel.message = "Click Open to let Pixelmator Batch read your Pixelmator Pro presets."
+        Log.ui.info("choose preset library: panel shown")
+        guard panel.runModal() == .OK, let url = panel.url else {
+            Log.ui.info("choose preset library: cancelled")
+            return
+        }
+        Log.ui.info("choose preset library: picked \(url.path)")
+        presetGrantFailed = !PresetLibrary.adoptUserSelection(url)
+        reloadPresets()
     }
 
     private func chooseSourceFolder() {

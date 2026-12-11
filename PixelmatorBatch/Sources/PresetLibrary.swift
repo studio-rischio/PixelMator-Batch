@@ -53,7 +53,70 @@ enum PresetLibrary {
     /// so they are indistinguishable at run time anyway), and the entry lists
     /// every collection the name appeared in.
     static func loadUserCollections() -> [PresetCollection] {
-        load(from: userLibraryURL, builtIn: false)
+        load(from: activeLibraryURL(), builtIn: false)
+    }
+
+    // MARK: User-granted access
+    //
+    // macOS will not let us read the library by path (see
+    // userLibraryAccessDenied), but a folder the user picks in an open panel
+    // counts as explicit consent for that folder. We remember the pick as a
+    // bookmark and re-open it on later launches.
+
+    private static let bookmarkKey = "presetLibraryBookmark"
+    /// The folder the user granted, kept "accessed" for the life of the process.
+    private static var grantedURL: URL?
+
+    /// The library to read: the user's pick if there is one, else the default path.
+    static func activeLibraryURL() -> URL {
+        if let url = grantedURL { return url }
+        if let url = resolveBookmark() {
+            grantedURL = url
+            return url
+        }
+        return userLibraryURL
+    }
+
+    private static func resolveBookmark() -> URL? {
+        guard let data = UserDefaults.standard.data(forKey: bookmarkKey) else { return nil }
+        var stale = false
+        for options: URL.BookmarkResolutionOptions in [[.withSecurityScope], []] {
+            if let url = try? URL(resolvingBookmarkData: data, options: options, bookmarkDataIsStale: &stale) {
+                let scoped = url.startAccessingSecurityScopedResource()
+                Log.presets.info("resolved saved preset library grant: \(url.path) (security scope: \(scoped), stale: \(stale))")
+                return url
+            }
+        }
+        Log.presets.warning("saved preset library grant could not be resolved")
+        return nil
+    }
+
+    /// Adopts a folder the user picked in an open panel. Accepts the library
+    /// itself or a folder containing it. Returns false if no readable library
+    /// was found there.
+    static func adoptUserSelection(_ picked: URL) -> Bool {
+        let fm = FileManager.default
+        let candidates = [picked, picked.appendingPathComponent("Adjustments.library", isDirectory: true)]
+        guard let library = candidates.first(where: {
+            (try? fm.contentsOfDirectory(atPath: $0.appendingPathComponent("presets").path)) != nil
+        }) else {
+            Log.presets.error("picked folder is not a readable preset library: \(picked.path)")
+            return false
+        }
+        // The grant belongs to the URL the panel returned, so that is what gets bookmarked.
+        var saved = false
+        for options: URL.BookmarkCreationOptions in [[.withSecurityScope], []] {
+            if let data = try? picked.bookmarkData(options: options, includingResourceValuesForKeys: nil, relativeTo: nil) {
+                UserDefaults.standard.set(data, forKey: bookmarkKey)
+                saved = true
+                Log.presets.info("saved preset library grant (security scoped: \(options.contains(.withSecurityScope)))")
+                break
+            }
+        }
+        if !saved { Log.presets.warning("could not save a bookmark for the picked preset library") }
+        grantedURL = library
+        Log.presets.info("preset library granted by user: \(library.path)")
+        return true
     }
 
     /// True when macOS refuses to let us read the user library. The library
@@ -63,7 +126,7 @@ enum PresetLibrary {
     /// a blocked library is indistinguishable from an empty one.
     static func userLibraryAccessDenied() -> Bool {
         do {
-            _ = try FileManager.default.contentsOfDirectory(atPath: userLibraryURL.path)
+            _ = try FileManager.default.contentsOfDirectory(atPath: activeLibraryURL().path)
             return false
         } catch {
             let e = error as NSError
