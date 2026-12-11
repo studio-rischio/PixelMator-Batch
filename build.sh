@@ -3,17 +3,22 @@
 # Build "Pixelmator Batch" via xcodebuild and launch it.
 #
 # Usage:
-#   ./build.sh           # build app, launch it
-#   ./build.sh build     # same, but don't launch
-#   ./build.sh clean     # remove Xcode build output
+#   ./build.sh                 # build Debug, launch it
+#   ./build.sh Release         # build Release, launch it
+#   ./build.sh build           # build Debug, don't launch
+#   ./build.sh Release build   # build Release, don't launch
+#   ./build.sh clean           # remove Xcode build output
+#
+# The configuration (Debug | Release) and the command (run | build | clean)
+# can be given in either order.
 #
 # Environment:
-#   CONFIG     Debug (default) or Release
+#   CONFIG     Debug (default) or Release; a configuration argument wins
 #   ARCH       host architecture (default); set to x86_64 to cross-compile
 #
 # Cross-compiling for Intel
 # -------------------------
-#   ARCH=x86_64 CONFIG=Release ./build.sh build
+#   ARCH=x86_64 ./build.sh Release build
 #
 # The app is pure Swift with no vendored C dependencies, so a non-native build
 # only needs ARCHS pinned (ONLY_ACTIVE_ARCH would otherwise resolve to the
@@ -36,7 +41,6 @@ if [ "$ARCH" = "$HOST_ARCH" ]; then
 else
     DERIVED="./build-$ARCH"
 fi
-APP_PATH="$DERIVED/Build/Products/$CONFIG/Pixelmator Batch.app"
 
 GREEN='\033[0;32m'
 YELLOW='\033[1;33m'
@@ -47,19 +51,23 @@ step()  { printf "${GREEN}==>${NC} %s\n" "$1"; }
 warn()  { printf "${YELLOW}Warning:${NC} %s\n" "$1"; }
 fail()  { printf "${RED}Error:${NC} %s\n" "$1" >&2; exit 1; }
 
-case "${1:-run}" in
-    clean)
-        step "Cleaning Xcode build output..."
-        rm -rf ./build ./build-x86_64
-        echo "Clean complete."
-        exit 0
-        ;;
-    build|run)
-        ;;
-    *)
-        fail "Unknown command: $1 (expected: build | run | clean)"
-        ;;
-esac
+CMD="run"
+for arg in "$@"; do
+    case "$arg" in
+        Release|release) CONFIG="Release" ;;
+        Debug|debug)     CONFIG="Debug" ;;
+        build|run|clean) CMD="$arg" ;;
+        *) fail "Unknown argument: $arg (expected: Debug | Release, and build | run | clean)" ;;
+    esac
+done
+APP_PATH="$DERIVED/Build/Products/$CONFIG/Pixelmator Batch.app"
+
+if [ "$CMD" = "clean" ]; then
+    step "Cleaning Xcode build output..."
+    rm -rf ./build ./build-x86_64
+    echo "Clean complete."
+    exit 0
+fi
 
 # Build the app. A non-native build pins ARCHS, since ONLY_ACTIVE_ARCH would
 # otherwise resolve to the host's.
@@ -105,7 +113,7 @@ step "Built: $APP_PATH [$ACTUAL_ARCH]"
 # Launch (unless 'build' was passed). A cross-built app is left alone —
 # on Apple Silicon it would launch under Rosetta, which is useful for a
 # smoke test but not what someone running ./build.sh is asking for.
-if [ "${1:-run}" = "run" ]; then
+if [ "$CMD" = "run" ]; then
     if [ "$ARCH" != "$HOST_ARCH" ]; then
         warn "Not launching a $ARCH build on $HOST_ARCH. Run it manually to test under Rosetta:"
         printf "    open \"%s\"\n" "$APP_PATH"
