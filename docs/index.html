@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pixelmator Batch</title>
+<meta name="description" content="A small macOS app that applies a Pixelmator Pro color adjustments preset to every image in a folder.">
+<meta property="og:title" content="Pixelmator Batch">
+<meta property="og:description" content="Apply a Pixelmator Pro color adjustments preset to every image in a folder.">
+<meta property="og:image" content="https://studio-rischio.github.io/PixelMator-Batch/screenshot.png">
+<link rel="icon" type="image/png" href="icon.png">
+<meta name="color-scheme" content="light dark">
+<style>
+  :root {
+    --bg: #fbfbfa; --text: #1c1c1e; --muted: #6e6e73; --button: #1c1c1e; --button-text: #fff;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #111112; --text: #f2f2f3; --muted: #98989f; --button: #f2f2f3; --button-text: #111112; }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 17px/1.5 -apple-system, BlinkMacSystemFont, "Helvetica Neue", Helvetica, Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  main { max-width: 760px; margin: 0 auto; padding: 12vh 24px 64px; text-align: center; }
+  .icon { width: 112px; height: 112px; }
+  h1 { font-size: 2.25rem; font-weight: 650; letter-spacing: -0.02em; margin: 20px 0 8px; }
+  .tagline { font-size: 1.2rem; color: var(--muted); max-width: 30em; margin: 0 auto; text-wrap: balance; }
+  .download {
+    display: inline-block; margin-top: 32px; padding: 12px 28px; border-radius: 999px;
+    background: var(--button); color: var(--button-text); font-weight: 600; text-decoration: none;
+  }
+  .download:hover { opacity: 0.85; }
+  .download:focus-visible, footer a:focus-visible { outline: 2px solid #0a84ff; outline-offset: 3px; }
+  .requires { margin: 14px 0 0; font-size: 0.85rem; color: var(--muted); }
+  .screenshot { display: block; width: 100%; height: auto; margin: 40px auto 0; }
+  footer { margin-top: 32px; font-size: 0.85rem; color: var(--muted); }
+  footer a { color: inherit; }
+  footer p { margin: 6px 0; }
+</style>
+</head>
+<body>
+<main>
+  <img class="icon" src="icon.png" width="112" height="112" alt="">
+  <h1>Pixelmator Batch</h1>
+  <p class="tagline">Apply a Pixelmator Pro color adjustments preset to every image in a folder.</p>
+  <a class="download" href="https://github.com/studio-rischio/PixelMator-Batch/releases/latest">Download for Mac</a>
+  <p class="requires">Free and open source. macOS 14 or later, Apple Silicon. Requires Pixelmator Pro.</p>
+  <img class="screenshot" src="screenshot.png" width="1944" height="1408"
+       alt="Pixelmator Batch main window: a source folder drop zone and output options on the left, the list of color adjustment presets on the right">
+  <footer>
+    <p><a href="https://github.com/studio-rischio/PixelMator-Batch">Source on GitHub</a> · MIT License · Studio Rischio</p>
+    <p>Not affiliated with or endorsed by the Pixelmator Team or Apple.</p>
+  </footer>
+</main>
+</body>
+</html>
