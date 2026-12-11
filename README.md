@@ -63,3 +63,7 @@ xcodebuild -project "Pixelmator Batch.xcodeproj" -scheme "Pixelmator Batch" -con
 The app icon is an Icon Composer bundle at `PixelmatorBatch/AppIcon.icon`; Xcode compiles it into the asset catalog and also emits a flat `.icns` fallback.
 
 The project is set to sign to run locally. Set your team in *Signing & Capabilities* if you want a Developer ID build.
+
+## License
+
+MIT. See [LICENSE](LICENSE). Pixelmator Pro is a trademark of its owner; this project is not affiliated with or endorsed by the Pixelmator Team or Apple.
